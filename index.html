@@ -89,6 +89,10 @@ ul.steps,ol.steps{list-style:none;margin:0;padding:0}
 .ideas button{justify-self:start;cursor:pointer}
 .ideas button:disabled{opacity:.6}
 .trap{position:absolute;left:-9999px}
+.thread{list-style:none;margin:12px 0 0;padding:0;max-width:640px}
+.thread li{padding-block:16px;border-bottom:1px solid var(--line);overflow-wrap:anywhere}
+.thread b{margin-right:10px}
+.thread p{margin-top:8px;white-space:pre-wrap}
 .rocket{height:150px;align-self:center}
 .world{width:56px;height:56px;border-radius:50%}
 footer{border-top:1px solid var(--line);padding-block:24px 32px;color:var(--muted);font-size:13px}
@@ -229,7 +233,7 @@ footer p+p{margin-top:8px}
   </section>
 
   <section class="view" data-view="ideas" hidden>
-    <div><h2>Send ideas</h2><p class="intro">Name our Mars rover or pitch a station module. Only the SERA team can read what you send, and favorites may be featured in a video.</p></div>
+    <div><h2>Send ideas</h2><p class="intro">Name our Mars rover or pitch a station module. Everyone can see your name and idea, so leave out personal details. Favorites may be featured in a video.</p></div>
     <form class="ideas" id="ideaForm">
       <label for="kind">What is it?
         <select id="kind" name="kind"><option value="rover_name">Mars rover name</option><option value="module_idea">Station module idea</option></select></label>
@@ -238,9 +242,13 @@ footer p+p{margin-top:8px}
       <label for="entry">Your idea
         <textarea id="entry" name="entry" rows="4" maxlength="300" required></textarea></label>
       <input class="trap" id="website" name="website" tabindex="-1" autocomplete="off" aria-hidden="true">
-      <button class="btn solid" type="submit">Send idea</button>
+      <button class="btn solid" type="submit">Post idea</button>
       <p id="ideaStatus" role="status"></p>
     </form>
+    <div>
+      <h3 id="ideaCount">Ideas</h3>
+      <ul class="thread" id="thread"><li>Loading ideas…</li></ul>
+    </div>
   </section>
 
   <section class="view" data-view="plans" hidden>
@@ -362,12 +370,38 @@ form.addEventListener('submit', async e=>{
   btn.disabled = true; out.textContent = 'Sending…';
   try{
     const r = await fetch(DB_URL+'sera_submissions', {method:'POST', signal:AbortSignal.timeout(10000),
-      headers:{apikey:DB_KEY, 'Content-Type':'application/json', Prefer:'return=minimal'}, body:JSON.stringify(idea)});
-    if(!r.ok) throw new Error(r.status);
-    form.reset(); out.textContent = 'Sent. Thank you for your idea!';
-  }catch(err){ out.textContent = "Couldn't send. Check your connection and try again in a minute."; }
+      headers:{apikey:DB_KEY, 'Content-Type':'application/json', Prefer:'return=minimal'}, body:JSON.stringify({...idea, shown:true})});
+    if(!r.ok){
+      const why = (await r.json().catch(()=>({}))).message || '';
+      throw new Error(why.includes('no_links') ? "Links aren't allowed. Remove the link and try again." : '');
+    }
+    form.reset(); out.textContent = 'Posted. Thank you for your idea!';
+    await loadIdeas();
+  }catch(err){ out.textContent = err.message.startsWith('Links') ? err.message : "Couldn't post. Check your connection and try again in a minute."; }
   btn.disabled = false;
 });
+
+const KINDS = {rover_name:'MARS ROVER NAME', module_idea:'STATION MODULE IDEA'};
+async function loadIdeas(){
+  const list = document.getElementById('thread');
+  try{
+    const r = await fetch(DB_URL+'sera_submissions?select=id,kind,name,entry,created_at&order=id.desc&limit=100',
+      {headers:{apikey:DB_KEY}, signal:AbortSignal.timeout(8000), cache:'no-store'});
+    if(!r.ok) throw new Error(r.status);
+    const rows = await r.json();
+    document.getElementById('ideaCount').textContent = rows.length >= 100 ? 'Newest 100 ideas' : `Ideas (${rows.length})`;
+    list.innerHTML = rows.length ? rows.map(c=>{
+      const when = new Date(c.created_at).toLocaleDateString('en-US',{month:'short',day:'numeric',year:'numeric'});
+      return `<li><b>${esc(c.name)}</b><span class="meta">${KINDS[c.kind] || 'IDEA'} · ${when}</span><p>${esc(c.entry)}</p></li>`;
+    }).join('') : '<li>No ideas yet. Be the first.</li>';
+  }catch(e){
+    if(!list.querySelector('b')) list.innerHTML = "<li>Couldn't load ideas. Check your connection and refresh.</li>";
+  }
+}
+loadIdeas();
+// keep the list fresh while someone is reading it
+addEventListener('hashchange', ()=>{ if(location.hash === '#ideas') loadIdeas(); });
+setInterval(()=>{ if(location.hash === '#ideas' && !document.hidden) loadIdeas(); }, 20000);
 
 document.querySelectorAll('[data-patch]').forEach(el=>{
   const [num,col] = el.dataset.patch.split(',');
