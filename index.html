@@ -117,6 +117,64 @@ div.program li:first-child a{border-top:0}
 .world{width:56px;height:56px;border-radius:50%}
 footer{border-top:1px solid var(--line);padding-block:24px 32px;color:var(--muted);font-size:13px}
 footer p+p{margin-top:8px}
+
+/* ===== PC and large screens (phones are not affected) ===== */
+@media (min-width:760px){
+  .wrap{max-width:1280px;padding-left:max(32px,env(safe-area-inset-left,0px));padding-right:max(32px,env(safe-area-inset-right,0px))}
+  nav{flex-wrap:wrap;overflow:visible;column-gap:2px}
+  nav a{font-size:15px;padding:8px 9px}
+}
+@media (min-width:960px){
+  .brand{padding-block:14px 6px}
+  .brand img{width:52px;height:52px}
+  main{padding-block:44px 80px}
+  .view{gap:56px}
+
+  [data-view="home"]{grid-template-columns:repeat(2,minmax(0,1fr));column-gap:32px}
+  [data-view="home"]>*{grid-column:1/-1}
+  [data-view="home"]>:nth-child(n+4){grid-column:auto;align-self:start}
+  .hero{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);gap:64px}
+  .hero-word{max-width:520px}
+  .tag{font-size:24px}
+  .hero p.full{font-size:29px}
+  .emblem{max-width:min(500px,66vh)}
+
+  [data-view="home"] .timers{grid-template-columns:repeat(auto-fit,minmax(400px,1fr));gap:24px}
+  .launch{flex-direction:column;align-items:flex-start;justify-content:space-between;padding:24px 28px}
+  .launch h3{font-size:24px}
+  .launch .count{width:100%;max-width:420px;grid-template-columns:repeat(4,minmax(0,1fr))}
+  .launch .count b{font-size:44px}
+
+  /* next mission and mission pages: details on the left, countdowns on the right */
+  [data-view="next"],.view[data-tab="programs"]:has(>.launch:not([hidden])){grid-template-columns:minmax(0,1.1fr) minmax(0,1fr);grid-template-rows:auto auto 1fr;column-gap:56px;row-gap:32px}
+  [data-view="next"]>*,.view[data-tab="programs"]:has(>.launch:not([hidden]))>*{grid-column:1}
+  [data-view="next"]>.timers,.view[data-tab="programs"]>.launch:not([hidden]){grid-column:2;grid-row:1/span 3;align-self:start}
+  .launch .count:empty{display:none}
+
+  #programList{grid-template-columns:repeat(auto-fit,minmax(360px,1fr));gap:24px;align-items:start}
+  .program{max-width:none}
+  #futureList{grid-template-columns:repeat(2,minmax(0,1fr));gap:32px;align-items:start}
+
+  [data-view="news"] .grid,[data-view="announcements"] .grid{grid-template-columns:repeat(auto-fill,minmax(360px,1fr))}
+  [data-view="updates"] .steps{max-width:860px}
+
+  [data-view="ideas"]{grid-template-columns:minmax(0,420px) minmax(0,1fr);column-gap:64px;row-gap:32px;align-items:start;align-content:start}
+  [data-view="ideas"]>:first-child{grid-column:1/-1}
+  .thread{max-width:none}
+
+  [data-view="fleet"] .empty,[data-view="worlds"] .empty{padding-block:96px}
+  footer p{max-width:none}
+}
+@media (min-width:760px) and (max-width:1239px){
+  .brand{padding-block:8px 2px}
+  .brand img{width:38px;height:38px}
+  nav a{font-size:14px;padding:5px 9px}
+}
+@media (hover:hover){
+  nav a:hover{color:var(--text)}
+  .btn:hover{filter:brightness(1.12)}
+  .back:hover{border-color:var(--gold)}
+}
 </style>
 
 </head>
@@ -400,7 +458,7 @@ const PROGRAMS = [
      objective:'Launch a weather satellite to space to monitor and study the weather.'},
     {id:'s2', name:'Sentinel-2', title:'S2: Mapping Satellite', date:'December 29, 2026', launch:'2026-12-29T13:00:00+08:00', vehicle:'Sparrow II',
      objective:'Launch a mapping satellite to space to map the Earth.'},
-    {id:'s3', name:'Sentinel-3', title:'S3: Communication Satellite', date:'December 30, 2026', vehicle:'Sparrow III', tag:'Last mission',
+    {id:'s3', name:'Sentinel-3', title:'S3: Communication Satellite', date:'December 30, 2026', launch:'2026-12-30T13:30:00+08:00', vehicle:'Sparrow III', tag:'Last mission',
      objective:'Launch a communication satellite to space.'}
   ]},
   {name:'Odyssey Program', vehicleLabel:'Temporary launch vehicle', future:true, missions:[
