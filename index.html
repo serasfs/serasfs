@@ -445,7 +445,8 @@ setInterval(()=>{ if(location.hash === '#ideas' && !document.hidden) loadIdeas()
 
 // ===== PROGRAMS AND MISSIONS: edit here =====
 // launch = date and time of launch (+08:00 is Manila). It drives the countdown.
-// The premiere is worked out from it: always 9:00 AM Manila time on the day after the launch.
+// The premiere is worked out from it: always 9:00 AM Manila time on the day after the launch,
+// unless a mission sets its own premiere:'2026-12-30T13:00:00+08:00'.
 //
 // When a mission ends, add these two to its line:
 //   result:'concluded'  or  result:'failed'
@@ -454,7 +455,7 @@ setInterval(()=>{ if(location.hash === '#ideas' && !document.hidden) loadIdeas()
 // If no result is added, the mission shows as ongoing until it premieres, then the next mission takes over.
 const PROGRAMS = [
   {name:'Sentinel Program', vehicleLabel:'Primary launch vehicle', missions:[
-    {id:'s1', name:'Sentinel-1', title:'S1: Weather Satellite', date:'December 29, 2026', launch:'2026-12-29T13:00:00+08:00', result:'concluded', ended:'2026-12-29T13:04:00+08:00', vehicle:'Sparrow I',
+    {id:'s1', name:'Sentinel-1', title:'S1: Weather Satellite', date:'December 29, 2026', launch:'2026-12-29T13:00:00+08:00', result:'concluded', ended:'2026-12-29T13:04:00+08:00', premiere:'2026-12-30T13:00:00+08:00', vehicle:'Sparrow I',
      objective:'Launch a weather satellite to space to monitor and study the weather.'},
     {id:'s2', name:'Sentinel-2', title:'S2: Mapping Satellite', date:'December 30, 2026', launch:'2026-12-30T13:00:00+08:00', vehicle:'Sparrow II',
      objective:'Launch a mapping satellite to space to map the Earth.'},
@@ -511,8 +512,8 @@ document.querySelector('main').insertAdjacentHTML('beforeend', PROGRAMS.flatMap(
 // Launch countdown, mission status and premiere countdown
 const HOLD = 3.5*60*60*1000;   // the next mission takes over 3 and a half hours after a mission ends
 const DAY = 24*60*60*1000, MANILA = 8*60*60*1000;
-// 9:00 AM Manila time on the day after the launch
-const premiere = m => (Math.floor((Date.parse(m.launch) + MANILA)/DAY) + 1)*DAY + 9*60*60*1000 - MANILA;
+// 9:00 AM Manila time on the day after the launch, unless the mission sets its own premiere
+const premiere = m => m.premiere ? Date.parse(m.premiere) : (Math.floor((Date.parse(m.launch) + MANILA)/DAY) + 1)*DAY + 9*60*60*1000 - MANILA;
 const passed = m => !!m.launch && Date.now() >= (m.result && m.ended ? Date.parse(m.ended) + HOLD : premiere(m));
 const stateOf = m => m.result || (passed(m) ? 'ended' : m.launch && Date.now() >= Date.parse(m.launch) ? 'ongoing' : 'next');
 const nameOf = m => m.name || m.title;
